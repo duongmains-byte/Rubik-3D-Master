@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Rubik 3D Master</title>
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading -->
+  <div id="loading-screen" class="overlay-screen">
+    <div class="loading-box glass-panel">
+      <div class="cube-spinner"></div>
+      <h2>RUBIK 3D MASTER</h2>
+      <p id="loading-status">Đang khởi tạo không gian 3D &amp; đồng bộ dữ liệu...</p>
+    </div>
+  </div>
+
+  <!-- Menu Chính -->
+  <div id="main-menu" class="overlay-screen hidden">
+    <div class="menu-container glass-panel">
+      <header class="menu-header">
+        <div class="brand-badge">3×3 • 4×4 • 5×5 • 6×6 • 7×7</div>
+        <h1 class="game-title">RUBIK 3D</h1>
+        <p class="game-subtitle">Góc nhìn toàn cảnh 6 mặt • Chinh phục mọi kích thước</p>
+      </header>
+
+      <div class="menu-summary-bar">
+        <div class="summary-pill">
+          <span>Điểm cao nhất</span>
+          <strong id="menu-high-score">0</strong>
+        </div>
+        <div class="summary-pill">
+          <span>Thắng Bot</span>
+          <strong id="menu-bot-wins">0</strong>
+        </div>
+      </div>
+
+      <nav class="menu-buttons" aria-label="Menu chính">
+        <button id="btn-mode-pvb" class="menu-btn primary-btn" type="button">
+          <span class="btn-icon">🤖</span>
+          <span class="btn-text">
+            <strong>Đấu với Bot</strong>
+            <small>2 khối + gương mặt sau song song trên cùng đề Scramble</small>
+          </span>
+        </button>
+
+        <button id="btn-mode-pvp" class="menu-btn accent-btn" type="button">
+          <span class="btn-icon">⚔️</span>
+          <span class="btn-text">
+            <strong>Người chơi với Người chơi</strong>
+            <small>2 người đối đầu trên cùng 1 thiết bị</small>
+          </span>
+        </button>
+
+        <button id="btn-mode-solo" class="menu-btn" type="button">
+          <span class="btn-icon">🧊</span>
+          <span class="btn-text">
+            <strong>Tự luyện tập</strong>
+            <small>Góc nhìn 6 mặt, Timer, Undo &amp; Bot Gợi ý 3D</small>
+          </span>
+        </button>
+
+        <div class="menu-row-3">
+          <button id="btn-open-guide" class="menu-btn tile-btn guide-tile" type="button">
+            <span class="btn-icon">📖</span>
+            <span class="btn-text"><strong>Hướng dẫn</strong></span>
+          </button>
+          <button id="btn-open-settings" class="menu-btn tile-btn" type="button">
+            <span class="btn-icon">⚙️</span>
+            <span class="btn-text"><strong>Cài đặt</strong></span>
+          </button>
+          <button id="btn-open-leaderboard" class="menu-btn tile-btn" type="button">
+            <span class="btn-icon">🏆</span>
+            <span class="btn-text"><strong>Xếp hạng</strong></span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Modal Bảng Hướng dẫn (Hiện ngay lần đầu vào game & mở lại từ Menu) -->
+  <div id="guide-modal" class="overlay-screen hidden">
+    <div class="modal-card glass-panel wide-modal">
+      <div class="modal-header">
+        <h2>📖 Hướng dẫn chơi Rubik 3D</h2>
+        <button id="btn-close-guide" class="icon-close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="guide-sections">
+        <section class="guide-card">
+          <h3>1. Chuột, Cảm ứng &amp; Gương Mặt Sau</h3>
+          <ul>
+            <li><b>Xoay tầng Rubik:</b> Chạm và vuốt trực tiếp lên mặt khối màu theo hướng muốn xoay.</li>
+            <li><b>Xoay góc nhìn:</b> Kéo ở khoảng trống xung quanh khối (hoặc lăn chuột để phóng to/thu nhỏ).</li>
+            <li><b>Gương Mặt Sau (góc trên):</b> Luôn hiển thị 3 mặt bị khuất giúp bạn nhìn đủ <b>cả 6 mặt cùng lúc</b>. Bạn có thể vuốt trực tiếp trên gương nhỏ hoặc bấm <b>⇄</b> để đảo mặt sau ra màn hình lớn.</li>
+          </ul>
+        </section>
+
+        <section class="guide-card">
+          <h3>2. Điều khiển Bàn phím (PC)</h3>
+          <div class="guide-key-grid">
+            <div><span class="key-chip">Q / E</span> Mặt Trước (F)</div>
+            <div><span class="key-chip">B / N</span> Mặt Sau (B)</div>
+            <div><span class="key-chip">T / G</span> Tầng Trên (U)</div>
+            <div><span class="key-chip">C / V</span> Tầng Dưới (D)</div>
+            <div><span class="key-chip">Z / X</span> Cột Trái (L)</div>
+            <div><span class="key-chip">R / F</span> Cột Phải (R)</div>
+            <div><span class="key-chip">M</span> Giữa (Shift+M ngược)</div>
+            <div><span class="key-chip">I/K J/L U/O</span> Tầng giữa</div>
+            <div><span class="key-chip">W A S D</span> Theo tầng chọn</div>
+            <div><span class="key-chip">1–7 / Tab</span> Chọn tầng sâu</div>
+            <div><span class="key-chip">← ↑ ↓ →</span> Xoay Camera</div>
+            <div><span class="key-chip">H</span> Gợi ý • <span class="key-chip">Space</span> Undo</div>
+          </div>
+          <p class="guide-subnote">
+            <b>Chế độ PvP 2 người:</b> P1 dùng nửa trái (<b>WASD, QE, ZX, CV, Tab/1-7</b>) • P2 dùng nửa phải (<b>IJKL, UO, [/], ,/., Enter/N-M</b>). Trên điện thoại hỗ trợ 2 người vuốt đồng thời &amp; lật 180°.
+          </p>
+        </section>
+
+        <section class="guide-card">
+          <h3>3. Gợi ý 3D &amp; Tính điểm</h3>
+          <ul>
+            <li>Nhấn nút <b>💡 Gợi ý</b> (góc trên phải) để xem mũi tên 3D phát sáng chỉ đúng bước xoay tiếp theo.</li>
+            <li>Kích thước khối càng lớn (<b>3×3 → 7×7</b>) và giải càng nhanh, điểm số &amp; kỷ lục càng cao.</li>
+          </ul>
+        </section>
+      </div>
+
+      <button id="btn-guide-ok" class="action-btn full-width" type="button">Đã hiểu, bắt đầu chơi!</button>
+    </div>
+  </div>
+
+  <!-- Modal Cấu hình trước ván -->
+  <div id="setup-modal" class="overlay-screen hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 id="setup-title">Cấu hình ván chơi</h2>
+        <button id="btn-close-setup" class="icon-close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="setup-section">
+        <label class="section-label">Kích thước khối Rubik</label>
+        <div id="size-selector" class="chip-grid">
+          <button type="button" class="choice-chip active" data-size="3">3×3</button>
+          <button type="button" class="choice-chip" data-size="4">4×4</button>
+          <button type="button" class="choice-chip" data-size="5">5×5</button>
+          <button type="button" class="choice-chip" data-size="6">6×6</button>
+          <button type="button" class="choice-chip" data-size="7">7×7</button>
+        </div>
+      </div>
+
+      <div id="bot-difficulty-section" class="setup-section hidden">
+        <label class="section-label">Độ khó Bot</label>
+        <div id="difficulty-selector" class="chip-grid cols-3">
+          <button type="button" class="choice-chip" data-diff="easy">Dễ</button>
+          <button type="button" class="choice-chip active" data-diff="medium">Trung bình</button>
+          <button type="button" class="choice-chip" data-diff="hard">Khó</button>
+        </div>
+      </div>
+
+      <div id="setup-controls-note" class="controls-note"></div>
+      <button id="btn-start-match" class="action-btn full-width" type="button">Bắt đầu ngay</button>
+    </div>
+  </div>
+
+  <!-- Modal Cài đặt -->
+  <div id="settings-modal" class="overlay-screen hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2>Cài đặt âm thanh</h2>
+        <button id="btn-close-settings" class="icon-close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row switch-row">
+          <span>Trạng thái âm thanh</span>
+          <button id="btn-toggle-mute" class="toggle-pill" type="button">Đang bật</button>
+        </div>
+        <div class="setting-row">
+          <div class="slider-header">
+            <label for="slider-master">Âm lượng tổng (Master)</label>
+            <span id="val-master">80%</span>
+          </div>
+          <input id="slider-master" type="range" min="0" max="100" value="80" />
+        </div>
+        <div class="setting-row">
+          <div class="slider-header">
+            <label for="slider-bgm">Nhạc nền (BGM)</label>
+            <span id="val-bgm">45%</span>
+          </div>
+          <input id="slider-bgm" type="range" min="0" max="100" value="45" />
+        </div>
+        <div class="setting-row">
+          <div class="slider-header">
+            <label for="slider-sfx">Hiệu ứng (SFX)</label>
+            <span id="val-sfx">85%</span>
+          </div>
+          <input id="slider-sfx" type="range" min="0" max="100" value="85" />
+        </div>
+      </div>
+
+      <button id="btn-save-close-settings" class="action-btn full-width" type="button">Xong</button>
+    </div>
+  </div>
+
+  <!-- Modal Bảng xếp hạng -->
+  <div id="leaderboard-modal" class="overlay-screen hidden">
+    <div class="modal-card glass-panel wide-modal">
+      <div class="modal-header">
+        <h2>Bảng xếp hạng cá nhân</h2>
+        <button id="btn-close-leaderboard" class="icon-close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="leaderboard-highlights">
+        <div class="highlight-box">
+          <span>Điểm cao nhất</span>
+          <strong id="lb-high-score">0</strong>
+        </div>
+        <div class="highlight-box">
+          <span>Số trận thắng Bot</span>
+          <strong id="lb-bot-wins">0</strong>
+        </div>
+      </div>
+
+      <div class="leaderboard-table-wrap">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>Kích thước</th>
+              <th>Best Time</th>
+              <th>Điểm cao nhất</th>
+              <th>Số lần giải</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Trong màn chơi -->
+  <div id="game-hud" class="hidden">
+    <div id="split-divider" class="split-divider hidden"></div>
+
+    <div class="hud-top-bar">
+      <div class="hud-left-group">
+        <button id="btn-back-menu" class="hud-btn" type="button">← Menu</button>
+        <div class="hud-badge"><span id="hud-mode-label">Tự luyện • 3×3</span></div>
+        <div class="hud-stat-pill"><span>⏱</span><strong id="hud-timer">00:00.0</strong></div>
+      </div>
+      <div class="hud-right-group">
+        <button id="btn-hint" class="hint-cta-btn hidden" type="button">
+          <span>💡</span><span>Gợi ý</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="hint-banner" class="hint-banner hidden">
+      <span class="hint-dot"></span>
+      <span id="hint-banner-text">Xoay tầng trên sang phải</span>
+      <button id="btn-dismiss-hint" class="hint-close-btn" type="button" aria-label="Tắt gợi ý">✕</button>
+    </div>
+
+    <div id="pip-frame-1" class="pip-frame hidden">
+      <span id="pip-label-1" class="pip-label">Mặt sau</span>
+      <button id="btn-swap-pip-1" class="pip-swap-btn" type="button" title="Đảo mặt sau ra chính">⇄</button>
+    </div>
+
+    <div id="pip-frame-2" class="pip-frame hidden">
+      <span id="pip-label-2" class="pip-label">Mặt sau</span>
+      <button id="btn-swap-pip-2" class="pip-swap-btn" type="button" title="Đảo mặt sau ra chính">⇄</button>
+    </div>
+
+    <div id="player1-panel" class="viewport-label-card">
+      <div class="vp-title-row">
+        <strong id="p1-name">BẠN</strong>
+        <span id="p1-steps" class="vp-steps">0 bước</span>
+      </div>
+      <div id="p1-key-info" class="vp-key-info">WASD / QE • Tầng 1/3</div>
+    </div>
+
+    <div id="player2-panel" class="viewport-label-card hidden">
+      <div class="vp-title-row">
+        <strong id="p2-name">BOT</strong>
+        <span id="p2-steps" class="vp-steps">0 bước</span>
+      </div>
+      <div id="p2-key-info" class="vp-key-info">Đang giải...</div>
+    </div>
+
+    <div id="keyboard-cheatsheet" class="keyboard-cheatsheet hidden">
+      <div class="cheatsheet-head">
+        <strong>Sơ đồ phím xoay nhanh các mặt</strong>
+        <button id="btn-close-keys" class="hint-close-btn" type="button">✕</button>
+      </div>
+      <div id="cheatsheet-body" class="cheatsheet-body"></div>
+    </div>
+
+    <div class="hud-bottom-bar">
+      <button id="btn-undo" class="hud-btn" type="button">↩ Hoàn tác</button>
+      <button id="btn-scramble" class="hud-btn" type="button">🔀 Xáo trộn</button>
+      <button id="btn-reset-cam" class="hud-btn" type="button">🎥 Đặt lại cam</button>
+      <button id="btn-toggle-keys" class="hud-btn" type="button">⌨ Phím</button>
+      <button id="btn-flip-p2" class="hud-btn hidden" type="button">🔄 Lật 180° P2</button>
+    </div>
+  </div>
+
+  <!-- Modal Kết thúc ván -->
+  <div id="result-modal" class="overlay-screen hidden">
+    <div class="modal-card glass-panel result-card">
+      <div id="result-badge" class="result-badge">HOÀN THÀNH</div>
+      <h2 id="result-title">Chiến thắng!</h2>
+      <p id="result-subtitle"></p>
+      <div id="result-record-tag" class="record-tag hidden">★ KỶ LỤC MỚI ★</div>
+
+      <div class="result-stats">
+        <div class="result-stat-item">
+          <span>Thời gian</span>
+          <strong id="res-time">00:00.0</strong>
+        </div>
+        <div class="result-stat-item">
+          <span>Số bước</span>
+          <strong id="res-steps">0</strong>
+        </div>
+        <div class="result-stat-item" id="res-score-box">
+          <span>Điểm số</span>
+          <strong id="res-score">0</strong>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-play-again" class="action-btn" type="button">Chơi lại</button>
+        <button id="btn-result-menu" class="hud-btn secondary-action" type="button">Menu chính</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay Pause từ YouTube Playables SDK -->
+  <div id="pause-overlay" class="overlay-screen hidden">
+    <div class="pause-box glass-panel">
+      <h2>TẠM DỪNG</h2>
+      <p>Trò chơi đang tạm dừng bởi hệ thống</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var loadingScreen = document.getElementById('loading-screen');
+      var statusEl = document.getElementById('loading-status');
+      function showLoadError(msg) {
+        if (!statusEl || !loadingScreen || loadingScreen.classList.contains('hidden')) return;
+        statusEl.style.color = '#fca5a5';
+        statusEl.innerHTML = msg;
+      }
+      if (window.location.protocol === 'file:') {
+        showLoadError('Không thể mở trực tiếp từ file://.<br>Hãy bấm đúp <b>CHAY_GAME.bat</b> hoặc chạy qua <b>http://localhost</b>!');
+      }
+      window.addEventListener('error', function (e) {
+        var detail = e && e.message ? e.message : (e && e.target && (e.target.src || e.target.href) ? 'Không tải được: ' + (e.target.src || e.target.href) : 'Không tải được module/WebGL');
+        showLoadError('Lỗi khởi tạo: ' + detail);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var reason = e && e.reason ? (e.reason.message || String(e.reason)) : 'Lỗi Promise không xác định';
+        showLoadError('Lỗi hệ thống: ' + reason);
+      });
+    })();
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
